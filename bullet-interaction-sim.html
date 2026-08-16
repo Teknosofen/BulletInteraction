@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallel Supersonic Projectiles — Interaction Bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --plate:#080C11;        /* photographic plate */
+  --panel:#0F151C;
+  --panel2:#141C25;
+  --rule:#1F2B37;
+  --rule-hi:#2E4052;
+  --ink:#DCE5EE;
+  --dim:#7288A0;
+  --dimmer:#4A5D72;
+  --comp:#F0A93B;         /* compression / repulsion */
+  --exp:#35B8C9;          /* expansion / attraction */
+  --chalk:#E8EDF2;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--plate); color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,sans-serif; font-size:13px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+h1,h2,h3,.lab{font-family:"IBM Plex Sans Condensed",sans-serif}
+
+/* ---- masthead ---- */
+header{
+  border-bottom:1px solid var(--rule);
+  padding:14px 20px 12px; display:flex; gap:20px; align-items:flex-end; flex-wrap:wrap;
+}
+h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+header .sub{color:var(--dim);font-size:11.5px;letter-spacing:.06em;flex:1;min-width:220px}
+.verdict{
+  display:flex;align-items:baseline;gap:10px;border:1px solid var(--rule-hi);
+  padding:7px 14px;background:var(--panel);
+}
+.verdict .w{font-family:"IBM Plex Sans Condensed";font-size:17px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.verdict .n{font-family:"IBM Plex Mono";font-size:15px;font-weight:500}
+.verdict small{color:var(--dim);font-size:10.5px;letter-spacing:.08em}
+
+/* ---- layout ---- */
+main{display:grid;grid-template-columns:262px 1fr;gap:0;align-items:start}
+aside{border-right:1px solid var(--rule);padding:0 0 40px}
+.stage{padding:16px 20px 48px;min-width:0}
+
+/* ---- controls ---- */
+.grp{border-bottom:1px solid var(--rule);padding:14px 16px}
+.grp>.lab{
+  display:block;font-size:10.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--dimmer);margin-bottom:12px
+}
+.ctl{margin-bottom:11px}
+.ctl .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:3px}
+.ctl label{font-size:11.5px;color:var(--dim)}
+.ctl .val{font-family:"IBM Plex Mono";font-size:11.5px;color:var(--chalk)}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;cursor:ew-resize;margin:0;display:block
+}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--rule-hi)}
+input[type=range]::-moz-range-track{height:2px;background:var(--rule-hi)}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:3px;height:14px;background:var(--chalk);margin-top:-6px;border-radius:0;border:none
+}
+input[type=range]::-moz-range-thumb{width:3px;height:14px;background:var(--chalk);border-radius:0;border:none}
+input[type=range]:focus-visible{outline:1px solid var(--comp);outline-offset:3px}
+select,input[type=number]{
+  width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--rule-hi);
+  font-family:"IBM Plex Mono";font-size:11.5px;padding:5px 7px;border-radius:0
+}
+select:focus-visible,input:focus-visible{outline:1px solid var(--comp);outline-offset:1px}
+.seg{display:flex;border:1px solid var(--rule-hi)}
+.seg button{
+  flex:1;background:transparent;border:0;border-right:1px solid var(--rule-hi);color:var(--dim);
+  font-family:"IBM Plex Sans Condensed";font-size:10.5px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;padding:6px 2px;cursor:pointer
+}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--chalk);color:var(--plate)}
+.seg button:focus-visible{outline:1px solid var(--comp);outline-offset:2px}
+
+/* ---- plate ---- */
+.plate-wrap{position:relative;border:1px solid var(--rule-hi);background:#05080B}
+.plate-wrap canvas{display:block;width:100%;height:auto}
+.tick{position:absolute;width:9px;height:9px;border:0;pointer-events:none}
+.tick.tl{top:-1px;left:-1px;border-top:2px solid var(--comp);border-left:2px solid var(--comp)}
+.tick.tr{top:-1px;right:-1px;border-top:2px solid var(--comp);border-right:2px solid var(--comp)}
+.tick.bl{bottom:-1px;left:-1px;border-bottom:2px solid var(--comp);border-left:2px solid var(--comp)}
+.tick.br{bottom:-1px;right:-1px;border-bottom:2px solid var(--comp);border-right:2px solid var(--comp)}
+.platehead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;gap:16px;flex-wrap:wrap}
+.platehead .t{font-family:"IBM Plex Sans Condensed";font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.key{display:flex;gap:14px;font-size:10.5px;color:var(--dim);font-family:"IBM Plex Mono"}
+.key i{display:inline-block;width:16px;height:7px;margin-right:5px;vertical-align:middle}
+
+/* ---- readouts ---- */
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:1px;background:var(--rule);margin-top:1px}
+.cell{background:var(--panel);padding:9px 12px}
+.cell .k{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--dimmer);font-family:"IBM Plex Sans Condensed";font-weight:600}
+.cell .v{font-family:"IBM Plex Mono";font-size:16px;margin-top:2px}
+.cell .u{font-size:10.5px;color:var(--dim)}
+.pos{color:var(--comp)} .neg{color:var(--exp)}
+
+/* ---- charts ---- */
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;margin-top:20px}
+.box{border:1px solid var(--rule);background:var(--panel);padding:11px 12px 10px;min-width:0}
+.box .t{font-family:"IBM Plex Sans Condensed";font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:2px}
+.box .d{font-size:11px;color:var(--dimmer);margin-bottom:9px;line-height:1.35}
+.box canvas{display:block;width:100%;height:auto}
+.mtx{overflow-x:auto}
+.mtx table{border-collapse:collapse;font-family:"IBM Plex Mono";font-size:10.5px;width:100%}
+.mtx th{font-family:"IBM Plex Sans Condensed";font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--dimmer);font-weight:600;padding:3px 5px;text-align:right;border-bottom:1px solid var(--rule)}
+.mtx th.rh{text-align:left;border-bottom:0;border-right:1px solid var(--rule)}
+.mtx td{padding:3px 5px;text-align:right;color:var(--dim)}
+.mtx td.self{color:var(--dimmer)}
+.mtx td.netc{border-left:1px solid var(--rule);color:var(--chalk)}
+.mtx tr.selrow td,.mtx tr.selrow th{background:rgba(110,140,170,0.07)}
+@media (max-width:900px){.duo{grid-template-columns:1fr}}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-top:22px}
+.chart{border:1px solid var(--rule);background:var(--panel);padding:11px 12px 8px}
+.chart .t{font-family:"IBM Plex Sans Condensed";font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:2px}
+.chart .d{font-size:11px;color:var(--dimmer);margin-bottom:8px;line-height:1.35}
+.chart canvas{display:block;width:100%;height:auto}
+
+/* ---- bullet table ---- */
+table.fleet{width:100%;border-collapse:collapse;font-family:"IBM Plex Mono";font-size:11px}
+table.fleet th{
+  font-family:"IBM Plex Sans Condensed";font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--dimmer);font-weight:600;text-align:right;padding:0 0 5px
+}
+table.fleet th:first-child{text-align:left}
+table.fleet td{padding:2px 0;text-align:right}
+table.fleet td:first-child{text-align:left;color:var(--dim)}
+table.fleet input{width:52px;padding:3px 5px;text-align:right}
+
+.caution{
+  border-left:3px solid var(--comp); background:rgba(240,169,59,0.06);
+  padding:9px 14px; margin-bottom:14px; font-size:11.5px; line-height:1.5; color:var(--dim);
+  max-width:96ch
+}
+.caution b{
+  color:var(--comp); font-family:"IBM Plex Sans Condensed"; font-weight:600;
+  letter-spacing:.13em; text-transform:uppercase; font-size:10.5px; display:block; margin-bottom:2px
+}
+.note{color:var(--dimmer);font-size:11px;line-height:1.55;margin-top:26px;max-width:74ch;border-top:1px solid var(--rule);padding-top:12px}
+.note b{color:var(--dim);font-weight:500}
+@media (max-width:860px){
+  main{grid-template-columns:1fr}
+  aside{border-right:0;border-bottom:1px solid var(--rule)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Interaction Bench</h1>
+  <div class="sub">Wave-borne coupling between projectiles flying in formation at supersonic speed.<br>Reduced-order model — see the notes at the foot of the page.</div>
+  <div class="verdict">
+    <span class="w" id="vWord">—</span>
+    <span class="n" id="vNum">—</span>
+    <small id="vSub">on the loaded bullet</small>
+  </div>
+</header>
+
+<main>
+<aside>
+
+  <div class="grp">
+    <span class="lab">Flight condition</span>
+    <div class="ctl"><div class="row"><label for="cM">Mach number</label><span class="val" id="vM"></span></div>
+      <input type="range" id="cM" min="0.35" max="4" step="0.01" value="1.13"></div>
+    <div class="ctl"><div class="row"><label for="cRho">Air density</label><span class="val" id="vRho"></span></div>
+      <input type="range" id="cRho" min="0.4" max="1.35" step="0.005" value="1.225"></div>
+    <div class="ctl"><div class="row"><label for="cT">Air temperature</label><span class="val" id="vT"></span></div>
+      <input type="range" id="cT" min="230" max="320" step="1" value="288"></div>
+  </div>
+
+  <div class="grp">
+    <span class="lab">Projectile</span>
+    <div class="ctl"><div class="row"><label for="cPre">Cartridge</label></div>
+      <select id="cPre">
+        <option value="lr40hv" selected>.22 LR high velocity — 40 gr RN</option>
+        <option value="lr40sv">.22 LR standard velocity — 40 gr RN</option>
+        <option value="acp45">.45 ACP — 230 gr FMJ  (subsonic)</option>
+        <option value="blk300">.300 BLK subsonic — 220 gr</option>
+        <option value="lr32hy">.22 LR hyper velocity — 32 gr (Stinger)</option>
+        <option value="wmr40">.22 WMR — 40 gr JHP</option>
+        <option value="m193">5.56 NATO M193 — 55 gr</option>
+        <option value="m80">7.62 NATO M80 — 147 gr</option>
+        <option value="custom">Custom</option>
+      </select></div>
+    <div class="ctl"><div class="row"><label for="cD">Calibre</label><span class="val" id="vD"></span></div>
+      <input type="range" id="cD" min="3.5" max="20" step="0.01" value="5.70"></div>
+    <div class="ctl"><div class="row"><label for="cLt">Overall length</label><span class="val" id="vLt"></span></div>
+      <input type="range" id="cLt" min="1.25" max="6.5" step="0.01" value="1.78"></div>
+    <div class="ctl"><div class="row"><label for="cLn">Ogive length</label><span class="val" id="vLn"></span></div>
+      <input type="range" id="cLn" min="0.3" max="4" step="0.01" value="0.63"></div>
+    <div class="ctl"><div class="row"><label for="cLb">Boat-tail length</label><span class="val" id="vLb"></span></div>
+      <input type="range" id="cLb" min="0" max="1.4" step="0.01" value="0.25"></div>
+    <div class="ctl"><div class="row"><label for="cBa">Boat-tail angle</label><span class="val" id="vBa"></span></div>
+      <input type="range" id="cBa" min="0" max="22" step="0.1" value="15"></div>
+    <div class="ctl"><div class="row"><label for="cMass">Mass</label><span class="val" id="vMass"></span></div>
+      <input type="range" id="cMass" min="0.4" max="60" step="0.01" value="2.59"></div>
+    <div class="ctl"><div class="row"><label for="cCg">Centre of gravity from tip</label><span class="val" id="vCg"></span></div>
+      <input type="range" id="cCg" min="0.3" max="4.5" step="0.01" value="0.85"></div>
+    <div class="ctl"><div class="row"><label for="cTw">Rifling twist</label><span class="val" id="vTw"></span></div>
+      <input type="range" id="cTw" min="5" max="24" step="0.25" value="16"></div>
+  </div>
+
+  <div class="grp">
+    <span class="lab">Formation</span>
+    <div class="ctl"><div class="row"><label for="cPat">Pattern</label></div>
+      <select id="cPat">
+        <option value="pair" selected>Pair, side by side</option>
+        <option value="stack">Pair, one above the other</option>
+        <option value="tri">Three, triangle</option>
+        <option value="line3">Three, in a row</option>
+        <option value="quad">Four, square</option>
+        <option value="hex7">Seven, hexagonal cluster</option>
+      </select></div>
+    <div class="ctl"><div class="row"><label for="cSep">Axis separation</label><span class="val" id="vSep"></span></div>
+      <input type="range" id="cSep" min="1.02" max="8" step="0.01" value="2"></div>
+    <div class="ctl"><div class="row"><label for="cLead">Lead of loaded bullet</label><span class="val" id="vLead"></span></div>
+      <input type="range" id="cLead" min="-8" max="8" step="0.05" value="0"></div>
+    <div class="ctl"><div class="row"><label for="cSel">Loaded bullet</label></div>
+      <select id="cSel"></select></div>
+    <table class="fleet" id="fleet"></table>
+  </div>
+
+  <div class="grp">
+    <span class="lab">Plate</span>
+    <div class="ctl"><div class="seg" id="segView">
+      <button data-v="cp" aria-pressed="true">Pressure</button>
+      <button data-v="schl" aria-pressed="false">Schlieren</button>
+    </div></div>
+    <div class="ctl"><div class="row"><label for="cGain">Contrast</label><span class="val" id="vGain"></span></div>
+      <input type="range" id="cGain" min="0.3" max="6" step="0.05" value="1.6"></div>
+  </div>
+
+  <div class="grp" style="border-bottom:0">
+    <span class="lab">Model</span>
+    <div class="ctl"><div class="row"><label for="cWake">Wake closure length</label><span class="val" id="vWake"></span></div>
+      <input type="range" id="cWake" min="0.4" max="4" step="0.05" value="1.5"></div>
+    <div class="ctl"><div class="row"><label for="cBlend">Near-field shock steepening</label><span class="val" id="vBlend"></span></div>
+      <input type="range" id="cBlend" min="0" max="1.6" step="0.02" value="0.6"></div>
+    <div class="ctl"><div class="row"><label for="cRange">Report range</label><span class="val" id="vRange"></span></div>
+      <input type="range" id="cRange" min="5" max="1000" step="5" value="25"></div>
+  </div>
+
+</aside>
+
+<div class="stage">
+
+  <div class="caution" id="caution" hidden></div>
+
+  <div class="platehead">
+    <span class="t">Plate — wave field in the plane of the formation</span>
+    <span class="key">
+      <span><i style="background:var(--comp)"></i>compression</span>
+      <span><i style="background:var(--exp)"></i>expansion</span>
+      <span id="keyScale"></span>
+    </span>
+  </div>
+  <div class="plate-wrap">
+    <canvas id="plate" width="1560" height="620"></canvas>
+    <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>
+  </div>
+
+  <div class="reads" id="reads"></div>
+
+  <div class="duo">
+    <div class="box">
+      <div class="t">Formation seen head-on</div>
+      <div class="d">Looking down the line of flight. Arrows are the net transverse force on each bullet; dashed rings show where they sit once the coupling has died away.</div>
+      <canvas id="xsec" width="760" height="760"></canvas>
+    </div>
+    <div class="box">
+      <div class="t">Force between each pair</div>
+      <div class="d">Row = bullet acted on, column = bullet acting. Positive is pushed away from that neighbour. Rows sum to the net, exactly.</div>
+      <div id="matrix" class="mtx"></div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="chart">
+      <div class="t">Lateral force vs. lead</div>
+      <div class="d">Force on bullet B as it is moved fore and aft. Above the axis it is pushed away from its neighbour, below it is pulled in. The vertical mark is the current setting.</div>
+      <canvas id="chLead" width="900" height="440"></canvas>
+    </div>
+    <div class="chart">
+      <div class="t">Lateral force vs. separation</div>
+      <div class="d">Same force against axis spacing at the current lead. Where it falls to zero the neighbour's wave system has swept past the tail and the bullets stop talking to each other.</div>
+      <canvas id="chSep" width="900" height="440"></canvas>
+    </div>
+    <div class="chart">
+      <div class="t">Surface pressure along bullet B</div>
+      <div class="d">Pressure coefficient on the flank facing the neighbour and on the far flank. The gap between the two curves is what produces the net force.</div>
+      <canvas id="chCp" width="900" height="440"></canvas>
+    </div>
+    <div class="chart">
+      <div class="t">Where they land</div>
+      <div class="d">Impact pattern at the report range, in centimetres, against the pattern at the muzzle. Yaw-induced jump is not included, so this is the pattern growth from direct pressure alone.</div>
+      <canvas id="chImpact" width="900" height="440"></canvas>
+    </div>
+    <div class="chart">
+      <div class="t">Formation, released</div>
+      <div class="d">Spacing against distance from the muzzle when the bullets are free to move. Leads are held fixed. The dot marks where the coupling dies out.</div>
+      <canvas id="chTraj" width="900" height="440"></canvas>
+    </div>
+  </div>
+
+  <div class="note" id="notes"></div>
+</div>
+</main>
+
+<script>
+"use strict";
+const GAM=1.4, RGAS=287.05;
+
+/* ============================ physics core ============================ */
+
+function tmDeriv(th,Vr,Vt){
+  const A=0.5*(GAM-1)*(1-Vr*Vr-Vt*Vt);
+  return [Vt,(Vt*Vt*Vr-A*(2*Vr+Vt/Math.tan(th)))/(A-Vt*Vt)];
+}
+/* Taylor–Maccoll: cone half-angle produced by a given shock angle */
+function coneSurfaceAngle(M1,thetaS){
+  const Mn1=M1*Math.sin(thetaS);
+  if(Mn1<=1.0000001) return null;
+  const tanDel=2/Math.tan(thetaS)*(Mn1*Mn1-1)/(M1*M1*(GAM+Math.cos(2*thetaS))+2);
+  const del=Math.atan(tanDel);
+  if(del<=0) return null;
+  const Mn2sq=(1+0.5*(GAM-1)*Mn1*Mn1)/(GAM*Mn1*Mn1-0.5*(GAM-1));
+  const M2=Math.sqrt(Mn2sq)/Math.sin(thetaS-del);
+  const V=1/Math.sqrt(1+2/((GAM-1)*M2*M2));
+  let Vr=V*Math.cos(thetaS-del), Vt=-V*Math.sin(thetaS-del), th=thetaS;
+  const N=400, h=-(thetaS-0.6*Math.PI/180)/N;
+  for(let i=0;i<N;i++){
+    const pVt=Vt,pTh=th;
+    const k1=tmDeriv(th,Vr,Vt);
+    const k2=tmDeriv(th+h/2,Vr+h/2*k1[0],Vt+h/2*k1[1]);
+    const k3=tmDeriv(th+h/2,Vr+h/2*k2[0],Vt+h/2*k2[1]);
+    const k4=tmDeriv(th+h,Vr+h*k3[0],Vt+h*k3[1]);
+    Vr+=h/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]);
+    Vt+=h/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1]);
+    th+=h;
+    if(!isFinite(Vt)) return null;
+    if(Vt>=0){ const f=pVt/(pVt-Vt); return pTh+f*(th-pTh); }
+  }
+  return null;
+}
+/* Weak-solution shock angle for a sharp cone. A blunt nose — a .22 round nose
+   is very nearly hemispherical — exceeds the maximum deflection the flow can
+   turn through, so the shock detaches and stands off ahead of the tip. In that
+   case we return the angle at maximum deflection, which is the steepest wave
+   the cone solution admits and a reasonable stand-in for the detached bow
+   shock. Falling back to the Mach angle here would be badly wrong: a blunt
+   nose radiates a stronger, more forward wave, not a weaker one. */
+function coneShockAngle(M1,delCone){
+  const mu=Math.asin(1/M1), hiLim=Math.PI/2-2e-3;
+  let lo=mu+1e-4, hi=hiLim, best=null;
+  for(let i=0;i<48;i++){
+    const mid=0.5*(lo+hi), dc=coneSurfaceAngle(M1,mid);
+    if(dc===null){hi=mid;continue}
+    if(dc<delCone) lo=mid; else {hi=mid;best=mid}
+  }
+  if(best!==null) return {theta:best,attached:true,maxDefl:delCone};
+  let bt=null,bd=-1;
+  for(let i=1;i<=120;i++){
+    const th=mu+(hiLim-mu)*i/121, dc=coneSurfaceAngle(M1,th);
+    if(dc!==null&&dc>bd){bd=dc;bt=th}
+  }
+  return {theta:bt!==null?bt:mu,attached:false,maxDefl:Math.max(0,bd)};
+}
+
+/* ---- body of revolution: tangent ogive + cylinder + boat-tail ---- */
+function makeBullet(p){
+  const R=0.5, Ln=Math.min(p.noseLen,p.totalLen-p.btLen-0.05);
+  const Lt=p.totalLen, Lbt=Math.min(p.btLen,Lt-Ln-0.05);
+  const ba=p.btAngle*Math.PI/180;
+  const rho=(R*R+Ln*Ln)/(2*R);
+  const xBt=Lt-Lbt, rBase=Math.max(0.08,R-Lbt*Math.tan(ba));
+  const tip=Math.asin(Math.min(1,Ln/rho));
+  function radius(x){
+    if(x<=0) return 0;
+    if(x<Ln) return Math.sqrt(Math.max(0,rho*rho-(Ln-x)**2))+R-rho;
+    if(x<xBt) return R;
+    if(x<=Lt) return R-(x-xBt)*Math.tan(ba);
+    return rBase;
+  }
+  function slope(x){
+    if(x<=1e-4) return Math.tan(tip);
+    const h=1e-4, a=Math.max(0,x-h);
+    return (radius(x+h)-radius(a))/(x+h-a);
+  }
+  return {R,Ln,Lt,Lbt,rho,xBt,rBase,tip,radius,slope};
+}
+
+/* ---- Whitham F-function from the equivalent area distribution ---- */
+function buildF(b,Lwake){
+  const nx=560, Xend=b.Lt+Lwake, dx=Xend/nx;
+  const S=new Float64Array(nx+1), Sb=Math.PI*b.rBase*b.rBase;
+  for(let i=0;i<=nx;i++){
+    const x=i*dx;
+    if(x<=b.Lt){const r=b.radius(x); S[i]=Math.PI*r*r;}
+    else{const t=Math.min(1,(x-b.Lt)/Lwake); S[i]=Sb*(1-(3*t*t-2*t*t*t));}
+  }
+  let Spp=new Float64Array(nx);
+  for(let i=0;i<nx;i++){
+    const j=Math.max(1,Math.min(nx-1,i));
+    Spp[i]=(S[j+1]-2*S[j]+S[j-1])/(dx*dx);
+  }
+  const raw=Float64Array.from(Spp);
+  for(let i=1;i<nx-1;i++) Spp[i]=0.25*raw[i-1]+0.5*raw[i]+0.25*raw[i+1];
+  /* S' at panel centres — the subsonic source-line kernel works from this */
+  const Sp=new Float64Array(nx), xp=new Float64Array(nx);
+  for(let i=0;i<nx;i++){ Sp[i]=(S[i+1]-S[i])/dx; xp[i]=(i+0.5)*dx; }
+  const ntau=1100, dtau=Xend/ntau, F=new Float64Array(ntau+1);
+  for(let j=0;j<=ntau;j++){
+    const tau=j*dtau; let s=0;
+    for(let i=0;i<nx;i++){
+      const a=i*dx; if(a>=tau) break;
+      s+=Spp[i]*(Math.sqrt(tau-a)-Math.sqrt(Math.max(0,tau-(i+1)*dx)));
+    }
+    F[j]=s/Math.PI;
+  }
+  return {F,dtau,tauMax:Xend,Sp,xp,dx,nx,Xend};
+}
+function Fval(ft,tau){
+  if(tau<=0) return 0;
+  if(tau>=ft.tauMax) return ft.F[ft.F.length-1];
+  const t=tau/ft.dtau, i=t|0, f=t-i;
+  return ft.F[i]*(1-f)+ft.F[i+1]*f;
+}
+
+/* ---- radiated wave field of one body ---- */
+/* ---------------------------------------------------------------------------
+   Subsonic regime.
+
+   Below Mach 1 the governing equation is elliptic: there is no Mach cone, no
+   shock, and the disturbance reaches every point of the flow, upstream as well
+   as down. Influence is two-way, and the triangular structure the supersonic
+   model relies on is gone.
+
+   Each body is represented by the same equivalent area distribution, now as a
+   line of sources of strength m(x) = U S'(x). Compressibility enters through
+   Prandtl-Glauert. The resulting kernel is the analytic continuation of the
+   supersonic one — the same expression with beta^2 replaced by -beta_s^2 —
+   which is why the two regimes share a formulation:
+
+       Cp(x,r) = -(1/2pi) INT S'(xi) (x-xi) [ (x-xi)^2 + beta_s^2 r^2 ]^(-3/2) dxi
+
+   Alongside a body this is negative: the flow is accelerated through the gap,
+   the pressure falls, and neighbouring bodies are drawn together. Subsonic
+   projectiles attract where supersonic ones mostly repel.
+
+   The integral is far too slow to evaluate per sample, so it is tabulated once
+   on a grid and interpolated. --------------------------------------------- */
+function makeSubsonicField(b,M,ft){
+  const bs2=Math.max(1e-4,1-M*M), bs=Math.sqrt(bs2);
+  const Sp=ft.Sp, xp=ft.xp, dx=ft.dx, n=ft.nx;
+  const X0=-9, X1=ft.Xend+9, NX=260;
+  const R0=0.35, R1=45, NR=88;
+  const tab=new Float64Array(NX*NR);
+  const stride=Math.max(1,Math.floor(n/220));   /* thin the panels for the table */
+  for(let j=0;j<NR;j++){
+    const u=j/(NR-1), r=R0+(R1-R0)*u*u, r2=bs2*r*r;
+    for(let i=0;i<NX;i++){
+      const x=X0+(X1-X0)*i/(NX-1);
+      let acc=0;
+      for(let k=0;k<n;k+=stride){
+        const d=x-xp[k], q=d*d+r2;
+        acc+=Sp[k]*d/(q*Math.sqrt(q));
+      }
+      tab[j*NX+i]=-acc*dx*stride/(2*Math.PI);
+    }
+  }
+  function Cp(xRel,r){
+    if(r>=R1) return 0;
+    const rr=Math.max(R0,r);
+    const u=Math.sqrt((rr-R0)/(R1-R0))*(NR-1);
+    const j=Math.min(NR-2,u|0), fj=u-j;
+    const t=(xRel-X0)/(X1-X0)*(NX-1);
+    if(t<=0||t>=NX-1) return 0;
+    const i=t|0, fi=t-i;
+    const a=tab[j*NX+i]*(1-fi)+tab[j*NX+i+1]*fi;
+    const c=tab[(j+1)*NX+i]*(1-fi)+tab[(j+1)*NX+i+1]*fi;
+    return a*(1-fj)+c*fj;
+  }
+  return {Cp,subsonic:true,beta:0,betaSub:bs,mu:0,betaCone:0,
+          betaEff:()=>0,shockDeg:null,attached:true,maxDeflDeg:0,
+          tipDeg:b.tip*180/Math.PI};
+}
+
+function makeField(b,M,ft,blend){
+  if(M<1) return makeSubsonicField(b,M,ft);
+  const beta=Math.sqrt(M*M-1), mu=Math.asin(1/M);
+  const cs=coneShockAngle(M,b.tip);
+  const betaCone=Math.min(beta,1/Math.tan(cs.theta));
+  const amp=Math.sqrt(2/beta), r0=0.5;
+  /* betaEff is evaluated millions of times per redraw, so the pow() is baked
+     into a table laid out on sqrt(r) — dense where the angle changes fastest */
+  const NB=1024, RMAX=60, dR=RMAX-r0;
+  const bt=new Float64Array(NB+2);
+  for(let i=0;i<=NB+1;i++){
+    const u=i/NB, r=r0+dR*u*u;
+    bt[i]=r<=r0?betaCone:beta+(betaCone-beta)*Math.pow(r0/r,blend);
+  }
+  const F=ft.F, dtau=ft.dtau, tauMax=ft.tauMax, Flast=F[F.length-1];
+  function betaEff(r){
+    if(r<=r0) return betaCone;
+    if(r>=RMAX) return beta;
+    const u=Math.sqrt((r-r0)/dR)*NB, i=u|0, f=u-i;
+    return bt[i]+(bt[i+1]-bt[i])*f;
+  }
+  function Cp(xRel,r){
+    if(r<1e-4) return 0;
+    const tau=xRel-betaEff(r)*r;
+    if(tau<=0) return 0;
+    if(tau>=tauMax) return amp*Flast/Math.sqrt(r);
+    const t=tau/dtau, i=t|0, f=t-i;
+    return amp*(F[i]+(F[i+1]-F[i])*f)/Math.sqrt(r);
+  }
+  return {Cp,beta,mu,betaCone,betaEff,shockDeg:cs.theta*180/Math.PI,
+          attached:cs.attached,maxDeflDeg:cs.maxDefl*180/Math.PI,
+          tipDeg:b.tip*180/Math.PI};
+}
+
+/* ---- integrate the induced load on one body ---- */
+function forcesOn(tgt,others,b,fld,q,dm,nx,nth){
+  nx=nx||220; nth=nth||28;
+  const dx=b.Lt/nx, dth=2*Math.PI/nth;
+  const sMu=Math.sin(fld.mu), cMu=Math.cos(fld.mu);
+  let Fy=0,Fz=0,Fx=0,My=0,Mz=0;
+  const xs=[],near=[],far=[];
+  /* unit vector from the loaded bullet toward the nearest neighbour, for
+     labelling the "near" and "far" flanks in the surface-pressure chart */
+  let ny=0,nz=0,best=1e9;
+  for(const o of others){
+    const dy=o.y-tgt.y, dz=o.z-tgt.z, r=Math.sqrt(dy*dy+dz*dz);
+    if(r<best&&r>1e-9){best=r;ny=dy/r;nz=dz/r;}
+  }
+  for(let i=0;i<nx;i++){
+    const x=(i+0.5)*dx, rb=b.radius(x), rp=b.slope(x);
+    const nn=Math.hypot(1,rp), nbx=-rp/nn;
+    let cpNear=0,cpFar=0,wNear=0,wFar=0;
+    for(let j=0;j<nth;j++){
+      const th=(j+0.5)*dth, ct=Math.cos(th), st=Math.sin(th);
+      const Y=tgt.y+rb*ct, Z=tgt.z+rb*st, X=tgt.lag+x;
+      const nby=ct/nn, nbz=st/nn;
+      let cp=0;
+      for(const o of others){
+        const dy=Y-o.y, dz=Z-o.z, rr=Math.sqrt(dy*dy+dz*dz);
+        if(rr<1e-6) continue;
+        const c=fld.Cp(X-o.lag,rr);
+        if(c===0) continue;
+        if(fld.subsonic){
+          /* No wave to reflect. Slender-body cross-flow theory gives a factor
+             of two for a circular section: one part pressure-gradient buoyancy,
+             one part blockage of the induced cross-flow. */
+          cp+=2*c;
+        }else{
+          const wx=-sMu, wy=cMu*dy/rr, wz=cMu*dz/rr;
+          const illum=Math.max(0,-(nbx*wx+nby*wy+nbz*wz));
+          cp+=(1+illum)*c;
+        }
+      }
+      const w=cp*q*rb*dth*dx*dm*dm;
+      Fy-=w*ct; Fz-=w*st; Fx+=w*rp;
+      Mz-=w*ct*(tgt.cg-x)*dm;
+      My-=w*st*(tgt.cg-x)*dm;
+      const align=ct*ny+st*nz;
+      if(align>0.55){cpNear+=cp*align;wNear+=align}
+      if(align<-0.55){cpFar+=cp*(-align);wFar+=-align}
+    }
+    xs.push(x);
+    near.push(wNear?cpNear/wNear:0);
+    far.push(wFar?cpFar/wFar:0);
+  }
+  /* Flat / Mlat are resolved along the OUTWARD direction, so positive = pushed
+     away from the nearest neighbour, negative = pulled toward it */
+  return {Fy,Fz,Fx,Mz,My,Mlat:-(Mz*ny+My*nz),Flat:-(Fy*ny+Fz*nz),xs,near,far,nvec:[ny,nz]};
+}
+
+/* ============================ state ============================ */
+
+const S={};
+function num(id){return parseFloat(document.getElementById(id).value)}
+function readState(){
+  S.M=num('cM'); S.rho=num('cRho'); S.T=num('cT');
+  S.d=num('cD')/1000; S.Lt=num('cLt'); S.Ln=num('cLn'); S.Lb=num('cLb'); S.Ba=num('cBa');
+  S.mass=num('cMass')/1000; S.cg=num('cCg'); S.twist=num('cTw')*0.0254;
+  S.pat=document.getElementById('cPat').value;
+  S.sep=num('cSep'); S.lead=num('cLead');
+  S.wake=num('cWake'); S.blend=num('cBlend'); S.gain=num('cGain'); S.range=num('cRange');
+  S.a=Math.sqrt(GAM*RGAS*S.T); S.V=S.M*S.a; S.q=0.5*S.rho*S.V*S.V;
+  S.b=makeBullet({noseLen:S.Ln,totalLen:S.Lt,btLen:S.Lb,btAngle:S.Ba});
+  S.ft=buildF(S.b,S.wake);
+  S.fld=makeField(S.b,S.M,S.ft,S.blend);
+  S.Aref=Math.PI*0.25*S.d*S.d;
+  const rm=0.5*S.d, Lm=S.b.Lt*S.d;
+  S.Ix=0.5*S.mass*rm*rm*1.6;
+  S.It=S.mass*(3*rm*rm+Lm*Lm)/12;
+  S.spin=2*Math.PI*S.V/S.twist;
+}
+
+/* formation layout: y,z in calibres, lag in calibres (+lag = further aft) */
+function layout(sep){
+  const h=sep/2, s3=sep*Math.sqrt(3)/2;
+  switch(S.pat){
+    case 'stack':  return [{n:'A',y:0,z:-h},{n:'B',y:0,z:h}];
+    case 'tri':    return [{n:'A',y:-h,z:-s3/3},{n:'B',y:h,z:-s3/3},{n:'C',y:0,z:2*s3/3}];
+    case 'line3':  return [{n:'A',y:-sep,z:0},{n:'B',y:0,z:0},{n:'C',y:sep,z:0}];
+    case 'quad':   return [{n:'A',y:-h,z:-h},{n:'B',y:h,z:-h},{n:'C',y:h,z:h},{n:'D',y:-h,z:h}];
+    case 'hex7':   {
+      /* Centre plus a ring of six. A hexagon's circumradius equals its side, so
+         centre-to-ring and ring-to-adjacent-ring spacings are both `sep`: every
+         bullet sits two calibres from either six neighbours or three. */
+      const L=[{n:'C',y:0,z:0}];
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        L.push({n:'R'+(i+1),y:sep*Math.cos(a),z:sep*Math.sin(a)});
+      }
+      return L;
+    }
+    default:       return [{n:'A',y:-h,z:0},{n:'B',y:h,z:0}];
+  }
+}
+/* The lead slider offsets whichever bullet is currently loaded; the per-bullet
+   table adds arbitrary further offsets on top. Positive lead = further forward. */
+function fleetAt(sep,lead,leadOn){
+  const tgt=leadOn||S.sel;
+  return layout(sep).map(o=>({
+    n:o.n, y:o.y, z:o.z, cg:S.cg,
+    lag:(o.n===tgt?-lead:0)+(S.lagOv&&S.lagOv[o.n]||0)
+  }));
+}
+/* The surface load is linear in the incident field — the illumination factor
+   depends only on geometry — so the total force on a bullet decomposes exactly
+   into contributions from each neighbour taken one at a time. That gives a
+   rigorous pairwise force matrix, whose rows sum to the net force. */
+function solveMatrix(fleet,fine){
+  const N=fleet.length, nx=fine?200:90, nth=fine?24:14;
+  const cell=[], net=[];
+  for(let i=0;i<N;i++){
+    const row=new Array(N).fill(null);
+    let Fy=0,Fz=0,Fx=0,Mz=0,My=0;
+    for(let j=0;j<N;j++){
+      if(i===j) continue;
+      const F=forcesOn(fleet[i],[fleet[j]],S.b,S.fld,S.q,S.d,nx,nth);
+      const dy=fleet[i].y-fleet[j].y, dz=fleet[i].z-fleet[j].z;
+      const r=Math.hypot(dy,dz)||1;
+      row[j]={F, along:(F.Fy*dy+F.Fz*dz)/r, sep:r};   /* + = pushed away from j */
+      Fy+=F.Fy; Fz+=F.Fz; Fx+=F.Fx; Mz+=F.Mz; My+=F.My;
+    }
+    cell.push(row);
+    /* resolve the net outward from the formation centroid */
+    net.push({Fy,Fz,Fx,Mz,My});
+  }
+  const cy=fleet.reduce((a,f)=>a+f.y,0)/N, cz=fleet.reduce((a,f)=>a+f.z,0)/N;
+  net.forEach((n,i)=>{
+    const dy=fleet[i].y-cy, dz=fleet[i].z-cz, r=Math.hypot(dy,dz);
+    if(r>1e-9){ n.Flat=(n.Fy*dy+n.Fz*dz)/r; n.Mlat=(n.Mz*dy+n.My*dz)/r; }
+    else { n.Flat=Math.hypot(n.Fy,n.Fz); n.Mlat=Math.hypot(n.Mz,n.My); }
+    n.mag=Math.hypot(n.Fy,n.Fz);
+  });
+  return {cell,net};
+}
+
+/* ============================ drawing ============================ */
+
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+const C={};
+function cacheColors(){
+  C.comp=cssv('--comp'); C.exp=cssv('--exp'); C.ink=cssv('--ink');
+  C.dim=cssv('--dim'); C.dimmer=cssv('--dimmer'); C.rule=cssv('--rule');
+  C.ruleHi=cssv('--rule-hi'); C.chalk=cssv('--chalk'); C.panel=cssv('--panel');
+}
+function hex(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+
+/* the plate is cut through the formation along its widest transverse direction */
+function plateAxis(fleet){
+  let uy=1,uz=0,best=-1;
+  for(let i=0;i<fleet.length;i++)for(let j=i+1;j<fleet.length;j++){
+    const dy=fleet[j].y-fleet[i].y, dz=fleet[j].z-fleet[i].z, r=Math.hypot(dy,dz);
+    if(r>best&&r>1e-9){best=r;uy=dy/r;uz=dz/r;}
+  }
+  return [uy,uz];
+}
+
+function drawPlate(fleet,res){
+  const cv=document.getElementById('plate'), g=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  const [uy,uz]=plateAxis(fleet);
+  const cy=fleet.reduce((s,f)=>s+f.y,0)/fleet.length;
+  const cz=fleet.reduce((s,f)=>s+f.z,0)/fleet.length;
+  const tOf=f=>(f.y-cy)*uy+(f.z-cz)*uz;          /* in-plane transverse coord */
+  const offOf=f=>Math.abs(-(f.y-cy)*uz+(f.z-cz)*uy); /* out-of-plane distance */
+  const lags=fleet.map(f=>f.lag);
+  const up=S.fld.subsonic?7:1.4;
+  const x0=Math.min(...lags)-up, x1=Math.max(...lags)+S.b.Lt+S.wake+5.5;
+  const spanX=x1-x0, spanY=spanX*H/W;
+  const ts=fleet.map(tOf), tc=(Math.max(...ts)+Math.min(...ts))/2;
+  const px=x=>(x-x0)/spanX*W, py=t=>H/2+(t-tc)/spanY*H;
+  const scale=W/spanX;
+
+  const img=g.createImageData(W,H), D=img.data;
+  const CELL=S.quick?5:(fleet.length>3?4:3), cR=hex(C.comp), eR=hex(C.exp);
+  const gain=S.gain, schl=S.view==='schl';
+  for(let j=0;j<H;j+=CELL){
+    for(let i=0;i<W;i+=CELL){
+      const X=x0+(i+0.5)/W*spanX, T=tc+((j+0.5)-H/2)/H*spanY;
+      const PY_=cy+T*uy, PZ_=cz+T*uz;
+      let v=0,v2=0;
+      for(const f of fleet){
+        const ddy=PY_-f.y, ddz=PZ_-f.z, rr=Math.sqrt(ddy*ddy+ddz*ddz);
+        v+=S.fld.Cp(X-f.lag,rr);
+        if(schl) v2+=S.fld.Cp(X-f.lag+0.045,rr);
+      }
+      let r,gc,bl;
+      if(schl){
+        const dv=Math.abs((v2-v)/0.045)*gain*0.20;
+        const t=Math.min(1,dv), lum=(10+t*225)|0;
+        r=lum;gc=lum;bl=(lum*1.02)|0;
+      }else{
+        const t=Math.max(-1,Math.min(1,v*gain*7));
+        const col=t>=0?cR:eR, m=Math.abs(t);
+        const e=Math.pow(m,0.72);
+        r=(5+col[0]*e)|0; gc=(8+col[1]*e)|0; bl=(11+col[2]*e)|0;
+      }
+      for(let dj=0;dj<CELL&&j+dj<H;dj++)for(let di=0;di<CELL&&i+di<W;di++){
+        const o=((j+dj)*W+(i+di))*4;
+        D[o]=r;D[o+1]=gc;D[o+2]=bl;D[o+3]=255;
+      }
+    }
+  }
+  g.putImageData(img,0,0);
+
+  /* graticule */
+  g.strokeStyle='rgba(110,140,170,0.13)'; g.lineWidth=1; g.font='500 17px "IBM Plex Mono"';
+  g.fillStyle='rgba(140,170,200,0.42)';
+  for(let x=Math.ceil(x0);x<=x1;x++){
+    if(x%2) continue;
+    const X=px(x); g.beginPath(); g.moveTo(X,0); g.lineTo(X,H); g.stroke();
+  }
+  g.fillText(Math.round(spanX)+' calibres across', 14, H-14);
+
+  /* bodies */
+  for(const f of fleet){
+    const isSel=f.n===S.sel, t=tOf(f), off=offOf(f);
+    g.beginPath();
+    const N=90;
+    for(let i=0;i<=N;i++){const x=i/N*S.b.Lt; g.lineTo(px(f.lag+x),py(t+S.b.radius(x)));}
+    for(let i=N;i>=0;i--){const x=i/N*S.b.Lt; g.lineTo(px(f.lag+x),py(t-S.b.radius(x)));}
+    g.closePath();
+    g.fillStyle=off>1e-6?'rgba(20,28,37,0.72)':'#0B1017';
+    g.fill();
+    g.strokeStyle=isSel?C.chalk:'rgba(160,185,210,'+(off>1e-6?0.25:0.45)+')';
+    g.lineWidth=isSel?3:1.6;
+    if(off>1e-6) g.setLineDash([7,6]);
+    g.stroke(); g.setLineDash([]);
+    g.fillStyle=isSel?C.chalk:'rgba(160,185,210,0.6)';
+    g.font='600 20px "IBM Plex Sans Condensed"';
+    g.fillText(f.n+(off>1e-6?'  ·  '+off.toFixed(2)+' cal off the cut':''),
+      px(f.lag)+2, py(t-S.b.R)-11);
+  }
+
+  /* force arrows: component lying in the plane of the cut */
+  const inPlaneF=res.map(F=>F.Fy*uy+F.Fz*uz);
+  const maxF=Math.max(...inPlaneF.map(Math.abs),1e-6);
+  fleet.forEach((f,i)=>{
+    if(offOf(f)>1e-6) return;
+    const comp=inPlaneF[i];
+    if(!isFinite(comp)||Math.abs(comp)<1e-4) return;
+    const outward=res[i].Flat;                       /* + = away from neighbour */
+    const L=Math.min(1,Math.abs(comp)/maxF)*0.9*S.b.R*scale*2.4+16;
+    const cx=px(f.lag+S.cg), cyy=py(tOf(f)), dir=Math.sign(comp);
+    const tip=cyy+dir*(S.b.R*scale+L), base=cyy+dir*(S.b.R*scale+5);
+    g.strokeStyle=outward>0?C.comp:C.exp; g.fillStyle=g.strokeStyle; g.lineWidth=3;
+    g.beginPath(); g.moveTo(cx,base); g.lineTo(cx,tip); g.stroke();
+    g.beginPath(); g.moveTo(cx,tip); g.lineTo(cx-7,tip-dir*13); g.lineTo(cx+7,tip-dir*13); g.closePath(); g.fill();
+    g.font='500 18px "IBM Plex Mono"'; g.textAlign='center';
+    g.fillText(Math.abs(res[i].Flat).toFixed(2)+' N', cx, tip+dir*(dir>0?24:-12));
+    g.textAlign='left';
+  });
+}
+
+/* ---- formation seen head-on, in the transverse plane ---- */
+function drawXsec(fleet,net,tr){
+  const cv=document.getElementById('xsec'), g=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  const endPts=tr?tr.st:null;
+  let R=0;
+  fleet.forEach(f=>R=Math.max(R,Math.hypot(f.y,f.z)));
+  if(endPts) endPts.forEach(t=>R=Math.max(R,Math.hypot(t.y,t.z)));
+  R=Math.max(R,1)*1.28+0.9;
+  const P=v=>W/2+v/(2*R)*W, sc=W/(2*R);
+
+  /* graticule at one-calibre intervals */
+  g.strokeStyle='rgba(110,140,170,0.10)'; g.lineWidth=1;
+  for(let v=-Math.ceil(R);v<=Math.ceil(R);v++){
+    g.beginPath(); g.moveTo(P(v),0); g.lineTo(P(v),H); g.stroke();
+    g.beginPath(); g.moveTo(0,P(v)); g.lineTo(W,P(v)); g.stroke();
+  }
+
+  /* where each bullet has drifted to by the time coupling ends */
+  if(endPts){
+    g.strokeStyle='rgba(110,140,170,0.34)'; g.lineWidth=1.5; g.setLineDash([4,5]);
+    endPts.forEach(t=>{
+      g.beginPath(); g.arc(P(t.y),P(t.z),0.5*sc,0,7); g.stroke();
+    });
+    g.setLineDash([]);
+  }
+
+  const maxF=Math.max(...net.map(n=>n.mag),1e-9);
+  fleet.forEach((f,i)=>{
+    const cx=P(f.y), cy=P(f.z), n=net[i], isSel=f.n===S.sel;
+    g.beginPath(); g.arc(cx,cy,0.5*sc,0,7);
+    g.fillStyle='#0B1017'; g.fill();
+    g.strokeStyle=isSel?C.chalk:'rgba(160,185,210,0.5)'; g.lineWidth=isSel?3:1.6; g.stroke();
+    g.fillStyle=isSel?C.chalk:'rgba(160,185,210,0.65)';
+    g.font='600 20px "IBM Plex Sans Condensed"'; g.textAlign='center';
+    g.fillText(f.n,cx,cy+7);
+    if(n.mag>1e-4){
+      const L=Math.min(1,n.mag/maxF)*sc*0.85+12;
+      const ux=n.Fy/n.mag, uz=n.Fz/n.mag;
+      const x0=cx+ux*0.5*sc, y0=cy+uz*0.5*sc;
+      const x1=cx+ux*(0.5*sc+L), y1=cy+uz*(0.5*sc+L);
+      g.strokeStyle=n.Flat>=0?C.comp:C.exp; g.fillStyle=g.strokeStyle; g.lineWidth=3;
+      g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke();
+      const px=-uz, pz=ux;
+      g.beginPath(); g.moveTo(x1,y1);
+      g.lineTo(x1-ux*13+px*6.5, y1-uz*13+pz*6.5);
+      g.lineTo(x1-ux*13-px*6.5, y1-uz*13-pz*6.5);
+      g.closePath(); g.fill();
+      g.font='500 17px "IBM Plex Mono"';
+      g.fillText(n.mag.toFixed(2),x1+ux*22,y1+uz*22+6);
+    }else{
+      g.fillStyle=C.dimmer; g.font='500 16px "IBM Plex Mono"';
+      g.fillText('balanced',cx,cy+0.5*sc+22);
+    }
+  });
+  g.textAlign='left'; g.fillStyle=C.dimmer; g.font='400 16px "IBM Plex Mono"';
+  g.fillText((2*R).toFixed(1)+' calibres across  ·  forces in N',12,H-12);
+}
+
+/* ---- pairwise force matrix ---- */
+function drawMatrix(fleet,mx){
+  const N=fleet.length;
+  let h='<table><tr><th class="rh">on \\ from</th>';
+  fleet.forEach(f=>h+='<th>'+f.n+'</th>');
+  h+='<th>net</th></tr>';
+  let peak=0;
+  mx.cell.forEach(r=>r.forEach(c=>{if(c)peak=Math.max(peak,Math.abs(c.along))}));
+  for(let i=0;i<N;i++){
+    h+='<tr class="'+(fleet[i].n===S.sel?'selrow':'')+'"><th class="rh">'+fleet[i].n+'</th>';
+    for(let j=0;j<N;j++){
+      if(i===j){h+='<td class="self">·</td>';continue}
+      const c=mx.cell[i][j];
+      if(!c||Math.abs(c.along)<5e-4){h+='<td class="self">—</td>';continue}
+      const a=Math.min(1,Math.abs(c.along)/(peak||1));
+      const col=c.along>0?'240,169,59':'53,184,201';
+      h+='<td style="color:rgba('+col+','+(0.45+0.55*a).toFixed(2)+')">'+
+         (c.along>0?'+':'')+c.along.toFixed(2)+'</td>';
+    }
+    const n=mx.net[i];
+    h+='<td class="netc">'+(Math.abs(n.mag)<5e-4?'0':n.mag.toFixed(2))+'</td></tr>';
+  }
+  h+='</table>';
+  document.getElementById('matrix').innerHTML=h;
+}
+
+/* ---- small chart helper ---- */
+function axes(g,W,H,pad,xr,yr,xlab,ylab,fmtX,fmtY){
+  g.clearRect(0,0,W,H);
+  const [x0,x1]=xr,[y0,y1]=yr;
+  const PX=x=>pad.l+(x-x0)/(x1-x0)*(W-pad.l-pad.r);
+  const PY=y=>H-pad.b-(y-y0)/(y1-y0)*(H-pad.t-pad.b);
+  g.strokeStyle=C.rule; g.lineWidth=1; g.font='400 17px "IBM Plex Mono"'; g.fillStyle=C.dimmer;
+  const nx=5, ny=4;
+  for(let i=0;i<=nx;i++){
+    const v=x0+(x1-x0)*i/nx, X=PX(v);
+    g.beginPath(); g.moveTo(X,pad.t); g.lineTo(X,H-pad.b); g.stroke();
+    g.textAlign='center'; g.fillText(fmtX(v),X,H-pad.b+22);
+  }
+  for(let i=0;i<=ny;i++){
+    const v=y0+(y1-y0)*i/ny, Y=PY(v);
+    g.beginPath(); g.moveTo(pad.l,Y); g.lineTo(W-pad.r,Y); g.stroke();
+    g.textAlign='right'; g.fillText(fmtY(v),pad.l-8,Y+6);
+  }
+  if(y0<0&&y1>0){ g.strokeStyle=C.ruleHi; g.lineWidth=1.5;
+    g.beginPath(); g.moveTo(pad.l,PY(0)); g.lineTo(W-pad.r,PY(0)); g.stroke(); }
+  g.fillStyle=C.dim; g.textAlign='center'; g.font='500 17px "IBM Plex Sans Condensed"';
+  g.fillText(xlab,(pad.l+W-pad.r)/2,H-4);
+  g.save(); g.translate(13,(pad.t+H-pad.b)/2); g.rotate(-Math.PI/2);
+  g.fillText(ylab,0,0); g.restore();
+  g.textAlign='left';
+  return {PX,PY};
+}
+function polyline(g,pts,color,w){
+  g.strokeStyle=color; g.lineWidth=w||2.5; g.beginPath();
+  pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
+  g.stroke();
+}
+function signedArea(g,pts,PY,zero){
+  /* fill between the curve and zero, tinted by sign */
+  for(const sgn of [1,-1]){
+    g.beginPath(); let open=false;
+    for(const p of pts){
+      const above=(sgn>0)?(p[1]<=zero):(p[1]>=zero);
+      if(above){ if(!open){g.moveTo(p[0],zero);open=true} g.lineTo(p[0],p[1]); }
+      else if(open){ g.lineTo(p[0],zero); open=false; }
+    }
+    if(open) g.lineTo(pts[pts.length-1][0],zero);
+    g.closePath();
+    g.fillStyle=sgn>0?'rgba(240,169,59,0.16)':'rgba(53,184,201,0.16)';
+    g.fill();
+  }
+}
+
+function idxOfSel(fleet){const i=fleet.findIndex(f=>f.n===S.sel); return i<0?0:i}
+
+function drawLeadSweep(){
+  const cv=document.getElementById('chLead'), g=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad={l:64,r:14,t:12,b:40};
+  const xs=[],ys=[];
+  for(let l=-8;l<=8.001;l+=0.25){
+    const fl=fleetAt(S.sep,l), i=idxOfSel(fl);
+    ys.push(forcesOn(fl[i],fl.filter((_,j)=>j!==i),S.b,S.fld,S.q,S.d,80,12).Flat);
+    xs.push(l);
+  }
+  const m=Math.max(0.05,...ys.map(Math.abs))*1.15;
+  const A=axes(g,W,H,pad,[-8,8],[-m,m],'lead of loaded bullet  (calibres,  + = ahead)','lateral force  (N)',
+    v=>v.toFixed(0), v=>v.toFixed(1));
+  /* find where the curve dies on the leading side: that edge is the point past
+     which B has outrun every wave its neighbour can send it */
+  let edge=null;
+  for(let i=0;i<xs.length;i++){ if(Math.abs(ys[i])<1e-4&&xs[i]>-1){edge=xs[i];break} }
+  if(edge!==null&&edge<8){
+    g.fillStyle='rgba(110,140,170,0.055)';
+    g.fillRect(A.PX(edge),pad.t,A.PX(8)-A.PX(edge),H-pad.b-pad.t);
+    g.strokeStyle='rgba(110,140,170,0.3)'; g.lineWidth=1; g.setLineDash([3,5]);
+    g.beginPath(); g.moveTo(A.PX(edge),pad.t); g.lineTo(A.PX(edge),H-pad.b); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle=C.dimmer; g.font='500 17px "IBM Plex Sans Condensed"'; g.textAlign='center';
+    const mid=(A.PX(edge)+A.PX(8))/2;
+    g.fillText('it has outrun the waves',mid,pad.t+24);
+    g.fillText('nothing can reach it here',mid,pad.t+44);
+    g.textAlign='left';
+  }
+  const pts=xs.map((x,i)=>[A.PX(x),A.PY(ys[i])]);
+  signedArea(g,pts,A.PY,A.PY(0));
+  polyline(g,pts,C.chalk,2.6);
+  const X=A.PX(S.lead);
+  g.strokeStyle=C.comp; g.lineWidth=1.6; g.setLineDash([5,5]);
+  g.beginPath(); g.moveTo(X,pad.t); g.lineTo(X,H-pad.b); g.stroke(); g.setLineDash([]);
+}
+
+function drawSepSweep(){
+  const cv=document.getElementById('chSep'), g=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad={l:64,r:14,t:12,b:40};
+  const xs=[],ys=[];
+  for(let s=1.02;s<=8.001;s+=0.12){
+    const fl=fleetAt(s,S.lead), i=idxOfSel(fl);
+    ys.push(forcesOn(fl[i],fl.filter((_,j)=>j!==i),S.b,S.fld,S.q,S.d,80,12).Flat);
+    xs.push(s);
+  }
+  const m=Math.max(0.05,...ys.map(Math.abs))*1.15;
+  const A=axes(g,W,H,pad,[1,8],[-m,m],'axis separation  (calibres)','lateral force  (N)',
+    v=>v.toFixed(0), v=>v.toFixed(1));
+  const pts=xs.map((x,i)=>[A.PX(x),A.PY(ys[i])]);
+  signedArea(g,pts,A.PY,A.PY(0));
+  polyline(g,pts,C.chalk,2.6);
+  const X=A.PX(S.sep);
+  g.strokeStyle=C.comp; g.lineWidth=1.6; g.setLineDash([5,5]);
+  g.beginPath(); g.moveTo(X,pad.t); g.lineTo(X,H-pad.b); g.stroke(); g.setLineDash([]);
+}
+
+function drawCp(res,fleet){
+  const cv=document.getElementById('chCp'), g=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad={l:64,r:14,t:12,b:40};
+  const F=res[idxOfSel(fleet)];
+  const all=F.near.concat(F.far);
+  const m=Math.max(0.01,...all.map(Math.abs))*1.2;
+  const A=axes(g,W,H,pad,[0,S.b.Lt],[-m,m],'station from tip  (calibres)','induced Cp',
+    v=>v.toFixed(1), v=>v.toFixed(2));
+  /* body silhouette as a ghost */
+  g.fillStyle='rgba(110,140,170,0.09)'; g.beginPath();
+  for(let i=0;i<=80;i++){const x=i/80*S.b.Lt; g.lineTo(A.PX(x),A.PY(-m)+ -S.b.radius(x)/S.b.R*26);}
+  g.lineTo(A.PX(S.b.Lt),A.PY(-m)); g.lineTo(A.PX(0),A.PY(-m)); g.closePath(); g.fill();
+  polyline(g,F.xs.map((x,i)=>[A.PX(x),A.PY(F.near[i])]),C.comp,2.6);
+  polyline(g,F.xs.map((x,i)=>[A.PX(x),A.PY(F.far[i])]),C.exp,2.2);
+  g.font='500 17px "IBM Plex Mono"';
+  g.fillStyle=C.comp; g.fillText('flank facing neighbour',pad.l+10,pad.t+20);
+  g.fillStyle=C.exp;  g.fillText('far flank',pad.l+10,pad.t+42);
+}
+
+/* Free flight. Every bullet's transverse equation of motion is integrated
+   directly, so the formation is free to distort rather than merely scale. This
+   removes the self-similarity assumption that the two-bullet version relied on,
+   which matters once the pattern is asymmetric in stagger. Step size and surface
+   resolution were chosen from a convergence study: dt = 100 us with a 32x8
+   surface grid reproduces the divergence of a 20 us, 120x20 run to within 0.1%. */
+function runTrajectory(){
+  const base=fleetAt(S.sep,S.lead);
+  const st=base.map(f=>({n:f.n,y0:f.y,z0:f.z,y:f.y,z:f.z,lag:f.lag,cg:f.cg,vy:0,vz:0}));
+  /* step a fixed distance downrange rather than a fixed time, so subsonic and
+     supersonic cases are resolved comparably */
+  const dt=Math.min(5e-4,Math.max(2e-5,0.06/S.V));
+  const nx=32, nth=8, N=st.length, maxStep=S.fld.subsonic?340:250;
+  const span=()=>{let m=0;for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)
+    m=Math.max(m,Math.hypot(st[i].y-st[j].y,st[i].z-st[j].z));return m};
+  const minSep=()=>{let m=1e9;for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)
+    m=Math.min(m,Math.hypot(st[i].y-st[j].y,st[i].z-st[j].z));return m};
+  let x=0, quiet=null, contact=false, everForce=false, truncated=false, tot0=0;
+  const log=[[0,span()]];
+  for(let k=0;k<maxStep;k++){
+    const F=st.map((t,i)=>forcesOn(t,st.filter((_,j)=>j!==i),S.b,S.fld,S.q,S.d,nx,nth));
+    let tot=0;
+    st.forEach((t,i)=>{
+      t.vy+=F[i].Fy/S.mass*dt; t.vz+=F[i].Fz/S.mass*dt;
+      t.y+=t.vy*dt/S.d; t.z+=t.vz*dt/S.d;
+      tot+=Math.abs(F[i].Fy)+Math.abs(F[i].Fz);
+    });
+    if(tot>0) everForce=true;
+    if(k===0) tot0=tot;
+    x+=S.V*dt;
+    if(minSep()<=1.005){contact=true;quiet=x;log.push([x,span()]);break}
+    if(k%2===0) log.push([x,span()]);
+    /* the field is exactly zero once every wave has swept past, so this test is
+       unambiguous — unlike a small-magnitude threshold, it cannot be tripped by
+       a force curve passing through zero mid-interaction */
+    if(S.fld.subsonic){
+      /* the elliptic field decays smoothly and never vanishes, so the end of
+         the interaction has to be defined by decay rather than by exact zero */
+      if(k>4&&tot0>0&&tot<0.004*tot0){quiet=x;break}
+    }else if(tot===0&&k>2){quiet=everForce?x:0;break}
+    if(k===maxStep-1) truncated=true;
+  }
+  if(quiet===null){quiet=x; truncated=true;}
+  if(!everForce){quiet=0; x=0; truncated=false;}
+  st.forEach(t=>{t.vlat=Math.hypot(t.vy,t.vz)});
+  const vperp=Math.max(...st.map(t=>t.vlat));
+  return {log,st,quiet,contact,truncated,x,vperp,span:span()};
+}
+
+/* Where the formation lands: coupling ends at tr.x, after which each bullet
+   coasts on the transverse velocity it acquired. Positions returned in metres. */
+function patternAt(tr,X){
+  const coast=Math.max(0,(X-tr.x)/S.V);
+  return tr.st.map(t=>({
+    n:t.n,
+    y0:t.y0*S.d, z0:t.z0*S.d,
+    y:t.y*S.d+t.vy*coast, z:t.z*S.d+t.vz*coast
+  }));
+}
+function spanOfPts(P,key){
+  let m=0;
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+    const a=P[i],b=P[j];
+    const dy=(key?a.y0:a.y)-(key?b.y0:b.y), dz=(key?a.z0:a.z)-(key?b.z0:b.z);
+    m=Math.max(m,Math.hypot(dy,dz));
+  }
+  return m;
+}
+
+function drawImpact(tr){
+  const cv=document.getElementById('chImpact'), g=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad={l:64,r:14,t:12,b:40};
+  const P=patternAt(tr,S.range);
+  if(tr.contact){
+    /* the bullets converged to contact, so coasting them on to the report range
+       would just carry them through one another */
+    g.clearRect(0,0,W,H);
+    g.fillStyle=C.dimmer; g.font='500 19px "IBM Plex Sans Condensed"'; g.textAlign='center';
+    g.fillText('THE BULLETS MET BEFORE REACHING '+S.range.toFixed(0)+' m',W/2,H/2-14);
+    g.font='400 17px "IBM Plex Mono"';
+    g.fillText('no impact pattern can be projected from a convergent formation',W/2,H/2+16);
+    g.textAlign='left';
+    return;
+  }
+  let m=0;
+  P.forEach(q=>{m=Math.max(m,Math.hypot(q.y,q.z),Math.hypot(q.y0,q.z0))});
+  m=Math.max(m*100*1.25,0.5);                    /* cm */
+  const A=axes(g,W,H,pad,[-m,m],[-m,m],'lateral offset  (cm)','vertical offset  (cm)',
+    v=>v.toFixed(0),v=>v.toFixed(0));
+  const rad=Math.max(2.5,0.5*S.d*100/(2*m)*(W-pad.l-pad.r));
+  /* muzzle pattern */
+  g.strokeStyle='rgba(110,140,170,0.5)'; g.lineWidth=1.5; g.setLineDash([3,4]);
+  P.forEach(q=>{g.beginPath();g.arc(A.PX(q.y0*100),A.PY(q.z0*100),rad,0,7);g.stroke()});
+  g.setLineDash([]);
+  /* pattern at range */
+  P.forEach(q=>{
+    g.beginPath(); g.arc(A.PX(q.y*100),A.PY(q.z*100),rad,0,7);
+    g.fillStyle='rgba(240,169,59,0.20)'; g.fill();
+    g.strokeStyle=q.n===S.sel?C.chalk:C.comp; g.lineWidth=q.n===S.sel?2.6:1.8; g.stroke();
+  });
+  const d0=spanOfPts(P,true)*100, d1=spanOfPts(P,false)*100;
+  g.font='500 17px "IBM Plex Mono"'; g.textAlign='left';
+  g.fillStyle=C.dimmer; g.fillText('at the muzzle  '+d0.toFixed(1)+' cm across',pad.l+10,pad.t+20);
+  g.fillStyle=C.comp;   g.fillText('at '+S.range.toFixed(0)+' m  '+d1.toFixed(1)+' cm across',pad.l+10,pad.t+42);
+}
+
+function drawTraj(tr){
+  const cv=document.getElementById('chTraj'), g=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad={l:64,r:14,t:12,b:40};
+  const xmax=Math.max(1,tr.log[tr.log.length-1][0]);
+  const ymax=Math.max(...tr.log.map(p=>p[1]))*1.12;
+  const A=axes(g,W,H,pad,[0,xmax],[0,ymax],'distance from muzzle  (m)','widest spacing  (calibres)',
+    v=>v.toFixed(1), v=>v.toFixed(1));
+  polyline(g,tr.log.map(p=>[A.PX(p[0]),A.PY(p[1])]),C.chalk,2.6);
+  if(tr.quiet!==null){
+    const yq=tr.log.find(p=>p[0]>=tr.quiet);
+    if(yq){ g.fillStyle=C.comp; g.beginPath(); g.arc(A.PX(yq[0]),A.PY(yq[1]),5,0,7); g.fill();
+      g.font='500 17px "IBM Plex Mono"'; g.textAlign='left';
+      g.fillText('coupling ends  '+tr.quiet.toFixed(2)+' m',A.PX(yq[0])+11,A.PY(yq[1])+6); }
+  }
+}
+
+/* ---- formation cross-section, drawn into the readout strip ---- */
+function readouts(res,fleet,tr){
+  const i=idxOfSel(fleet), F=res[i];
+  const acc=F.Flat/S.mass, g=acc/9.81;
+  const prec=F.Mlat/(S.Ix*S.spin);
+  /* how long the bullets stay in each other's wave system: up to the point the
+     coupling dies, or the whole modelled flight if they close in instead */
+  const dwellX=tr.quiet!==null?tr.quiet:(tr.log.length?tr.log[tr.log.length-1][0]:0);
+  const dwell=dwellX/S.V;
+  const yawEst=Math.abs(prec)*dwell;
+  const yawDeg=yawEst*180/Math.PI;
+  const CNa=2+1.2*S.b.Lt/4;                       /* crude normal-force slope, per rad */
+  const jumpF=CNa*yawEst*S.q*S.Aref;
+  const dispersion=tr.vperp/S.V*S.range*100;       /* cm at report range */
+  /* escape a leading '>' so it cannot be read as markup */
+  const esc=v=>String(v).replace(/>/g,'&gt;');
+  const PT=patternAt(tr,S.range);
+  const sp0=spanOfPts(PT,true), sp1=spanOfPts(PT,false);
+  const gf=sp0>1e-9?sp1/sp0:1;
+  const dCd=F.Fx/(S.q*S.Aref);
+  const cells=[
+    ['Lateral force', F.Flat.toFixed(3),'N', F.Flat],
+    ['Lateral acceleration', g.toFixed(0),'g', F.Flat],
+    ['Yawing moment', (F.Mlat*1000).toFixed(1),'mN·m', F.Mlat],
+    ['Precession rate', prec.toFixed(1),'rad/s', F.Mlat],
+    ['Induced yaw', yawDeg>20?'off scale':yawDeg.toFixed(2),'deg', 0],
+    ['Jump force from yaw', yawDeg>20?'—':jumpF.toFixed(2),'N', 0],
+    ['Drag change', (dCd>=0?'+':'')+dCd.toFixed(4),'ΔC<sub>D</sub>', -dCd],
+    ['Coupling ends at', tr.contact?'contact':(tr.truncated?esc('>'+tr.quiet.toFixed(0)):tr.quiet.toFixed(2)),'m', 0],
+    ['Extra spread at '+S.range.toFixed(0)+' m', dispersion.toFixed(1),'cm', 0],
+    ['Divergence', (tr.vperp/S.V*1000).toFixed(2),'mrad', 0],
+    ['Pattern at muzzle', (sp0*100).toFixed(1),'cm across', 0],
+    ['Pattern at '+S.range.toFixed(0)+' m', tr.contact?'—':(sp1*100).toFixed(1),
+      tr.contact?'bullets met':'cm across', 0],
+    ['Pattern growth', tr.contact?'—':gf.toFixed(2)+'×','', 0],
+    ['Speed', S.V.toFixed(0),'m/s  ·  M'+S.M.toFixed(2), 0],
+    ['Dynamic pressure', (S.q/1000).toFixed(0),'kPa', 0],
+    (S.fld.subsonic
+      ?['Prandtl–Glauert β', S.fld.betaSub.toFixed(3),'', 0]
+      :['Nose wave angle', S.fld.shockDeg.toFixed(1)+(S.fld.attached?'':'*'),'deg', 0]),
+  ];
+  document.getElementById('reads').innerHTML=cells.map(c=>
+    `<div class="cell"><div class="k">${c[0]}</div><div class="v ${c[3]>0?'pos':c[3]<0?'neg':''}">${c[1]} <span class="u">${c[2]}</span></div></div>`).join('');
+
+  const w=document.getElementById('vWord'), n=document.getElementById('vNum');
+  const wetted=Math.max(...F.near.map(Math.abs),...F.far.map(Math.abs));
+  if(Math.abs(F.Flat)<1e-3){
+    const touched=wetted>1e-5;
+    w.textContent=touched?'BALANCED':'NO CONTACT'; w.style.color=C.dim;
+    n.textContent='0.00 N'; n.style.color=C.dim;
+    document.getElementById('vSub').textContent=touched
+      ? 'waves reach bullet '+S.sel+', but cancel'
+      : 'no wave reaches bullet '+S.sel;
+  }else{
+    const rep=F.Flat>0;
+    w.textContent=rep?'PUSHED APART':'PULLED TOGETHER';
+    w.style.color=rep?C.comp:C.exp;
+    n.textContent=Math.abs(F.Flat).toFixed(2)+' N  ·  '+Math.abs(g).toFixed(0)+' g';
+    n.style.color=rep?C.comp:C.exp;
+    document.getElementById('vSub').textContent='on bullet '+S.sel;
+  }
+
+  document.getElementById('keyScale').textContent = S.fld.subsonic
+    ? 'subsonic  ·  no Mach cone  ·  β = '+S.fld.betaSub.toFixed(3)
+    : 'Mach angle '+(S.fld.mu*180/Math.PI).toFixed(1)+'°  ·  nose wave '+
+      S.fld.shockDeg.toFixed(1)+'°'+(S.fld.attached?'':'  (detached)');
+
+  /* --- regime warnings ------------------------------------------------- */
+  const warn=[];
+  const pk=document.getElementById('cPre').value, pc=CART[pk];
+  const trueM=pc?pc.V/S.a:S.M;
+
+  if(S.fld.subsonic) warn.push(['Subsonic regime',
+    'Below Mach 1 the governing equation is elliptic. There is no Mach cone and no shock, '+
+    'the disturbance from every bullet reaches every other one whatever their relative '+
+    'positions, and the one-way influence that orders the supersonic problem is gone: a '+
+    'bullet in front is no longer immune to the one behind it. The gap between two bodies '+
+    'behaves as a venturi, so the usual outcome is attraction rather than repulsion, and it '+
+    'does not switch off with separation — the field decays smoothly instead of ending when '+
+    'a wave sweeps past the base. Expect the pair to keep closing.']);
+
+  if(S.M>0.80&&S.M<1.20) warn.push(['Transonic — neither model applies',
+    'At Mach '+S.M.toFixed(2)+' the flow is transonic. The subsonic formulation is '+
+    'Prandtl–Glauert corrected and its amplitudes diverge as Mach 1 is approached; the '+
+    'supersonic formulation has wave angles lying almost across the flow and is equally '+
+    'unreliable. Neither is a linearisation about a state the real flow is in, because a '+
+    'transonic bullet carries embedded supersonic pockets terminated by shocks that neither '+
+    'model contains. Read the sign, ignore the magnitude, and note that a .22 LR at standard '+
+    'velocity lives here for its whole flight.']);
+  else if(!S.fld.subsonic&&S.M<1.30) warn.push(['Low supersonic',
+    'At Mach '+S.M.toFixed(2)+' the wave angle is '+(S.fld.mu*180/Math.PI).toFixed(0)+
+    '°, so the shocks lie steeply across the flow and the linearised amplitudes used here '+
+    'are at their least reliable. Read the sign and the shape of the trends, not the numbers.']);
+
+  if(pc&&trueM<1.0&&!S.fld.subsonic) warn.push(['Mach number overridden',
+    'This load leaves the muzzle at '+pc.V+' m/s, which is Mach '+trueM.toFixed(2)+
+    ', but the Mach slider has been moved into the supersonic range. The projectile geometry '+
+    'is the cartridge\'s; the flight condition is not.']);
+  else if(pc&&trueM>=1.0&&trueM<1.35&&!S.fld.subsonic) warn.push(['Barely supersonic',
+    'This load starts at Mach '+trueM.toFixed(2)+' and will drop back through the speed of '+
+    'sound within the first few tens of metres, so the interaction modelled here only exists '+
+    'near the muzzle — which, conveniently, is the only place it matters.']);
+
+  if(!S.fld.subsonic&&!S.fld.attached) warn.push(['Detached bow shock',
+    'The nose is '+S.fld.tipDeg.toFixed(0)+'° at the tip but the flow can only be turned '+
+    'through '+S.fld.maxDeflDeg.toFixed(0)+'° at this Mach number, so the shock detaches and '+
+    'stands off ahead of the bullet. The wave is placed at the steepest angle the cone '+
+    'solution allows, which is a stand-in rather than a solution — the real shock is '+
+    'stronger still, and normal to the flow on the centreline. Expect this model to '+
+    'understate the interaction for round-nose bullets.']);
+  if(tr&&tr.contact) warn.push(['Bullets have met',
+    'The formation closed to contact within the modelled flight. Long before that the '+
+    'linearisation has failed: the model has no mechanism to represent bodies at touching '+
+    'distance, and the force it reports grows without limit as the gap shuts. Take the '+
+    'result as saying the trend is convergent and fast, not as a collision prediction.']);
+  if(yawDeg>5) warn.push(['Yaw estimate off scale',
+    'The first-order estimate gives '+(yawDeg>20?'more than 20':yawDeg.toFixed(0))+'° of induced yaw, which is '+
+    'far outside the small-angle assumption it rests on — read it as "this perturbation is not '+
+    'small", not as a number. A light, slowly spinning bullet has very little angular momentum '+
+    'to resist a sideways moment, so a rimfire is much more easily upset than a centrefire even '+
+    'though the force on it is smaller. Whether the pair recovers or tumbles is a six-degree-of-'+
+    'freedom question this bench cannot answer.']);
+  if(S.b.Lt<2.2) warn.push(['Stubby body',
+    'At '+S.b.Lt.toFixed(2)+' calibres long this bullet is short enough that slender-body '+
+    'theory is being stretched, and with a blunt nose and a near-flat base most of the wave '+
+    'strength sits in the tip and tail features — the tail being the part replaced by a smooth '+
+    'closing body rather than a real wake. Trust the sign and the shape of the curves; treat '+
+    'the magnitudes as indicative.']);
+  const cEl=document.getElementById('caution');
+  if(warn.length){ cEl.hidden=false;
+    cEl.innerHTML=warn.map(w=>'<b>'+w[0]+'</b>'+w[1]).join('<div style="height:9px"></div>');
+  } else cEl.hidden=true;
+}
+
+function fleetTable(res,fleet){
+  const rows=fleet.map((f,i)=>{
+    const F=res[i], mag=Math.hypot(F.Fy,F.Fz);
+    const dir=mag<1e-4?'—':(F.Flat>0?'out':'in');
+    return `<tr><td>${f.n}${f.n===S.sel?' ●':''}</td>
+      <td>${f.y.toFixed(2)}</td><td>${f.z.toFixed(2)}</td>
+      <td><input type="number" step="0.25" data-lagn="${f.n}" value="${(S.lagOv&&S.lagOv[f.n]||0).toFixed(2)}"></td>
+      <td class="${F.Flat>0?'pos':F.Flat<0?'neg':''}">${mag.toFixed(2)}</td>
+      <td class="${F.Flat>0?'pos':F.Flat<0?'neg':''}">${dir}</td></tr>`;
+  }).join('');
+  document.getElementById('fleet').innerHTML=
+    `<tr><th>Bullet</th><th>y</th><th>z</th><th>lag+</th><th>|F| N</th><th></th></tr>${rows}`;
+  document.querySelectorAll('[data-lagn]').forEach(el=>{
+    el.onchange=()=>{ S.lagOv=S.lagOv||{}; S.lagOv[el.dataset.lagn]=parseFloat(el.value)||0; refresh(); };
+  });
+}
+
+function notes(){
+  document.getElementById('notes').innerHTML=`
+  <b>What the model does.</b> Each body is reduced to its equivalent area distribution and the wave system it
+  radiates is computed from the Whitham F-function, so the full signature — bow shock, expansion over the ogive,
+  recompression at the tail — is carried out into the field. That signature is then sampled over the surface of every
+  other body and integrated to give a net force and moment. Because the head of the wave sits on a cone, a bullet can
+  only be disturbed by a neighbour that is ahead of it or level with it: a trailing bullet is aerodynamically invisible
+  to the one in front. In the near field the leading wave is placed on the exact Taylor–Maccoll cone-shock angle for
+  the ogive tip and relaxed toward the Mach angle with distance, which matters a great deal here — at two calibres the
+  bow shock is roughly a calibre and a half further forward than linear theory would put it, and that is the difference
+  between the bullets touching each other and not.
+  <br><br>
+  <b>What it leaves out.</b> Linearised amplitudes at two calibres are optimistic by perhaps 20–40 per cent; the viscous
+  wake and base region are replaced by a smooth closing body, so anything at a lead beyond about four calibres is
+  qualitative only; shock-on-shock reflection is handled with a factor rather than solved; and the yaw the bullets pick
+  up is reported but not fed back into the flow. Treat the numbers as the right order of magnitude and the trends as
+  trustworthy, then check the interesting cases with Euler CFD.
+  <br><br>
+  <b>The part that will bite you.</b> The direct sideways push is not the whole story. The load lands away from the
+  centre of gravity, and on a spin-stabilised bullet a yawing moment does not tip the nose — it precesses it sideways.
+  The <i>induced yaw</i> and <i>jump force</i> readouts are a first-order estimate of that, and they are often larger
+  than the direct force, acting at right angles to the plane of the pair. Two bullets side by side will spread
+  vertically as well as horizontally.`;
+}
+
+/* ============================ wiring ============================ */
+
+/* Muzzle velocity is stored rather than Mach, so the presets stay honest when
+   the air temperature is changed. Lengths are in calibres of the given bullet. */
+const CART={
+  acp45 :{d:11.48,V:250,mass:14.90,Lt:1.46,Ln:0.35,Lb:0.00,Ba:0 ,cg:0.72,tw:16},
+  blk300:{d:7.82, V:305,mass:14.26,Lt:4.03,Ln:2.70,Lb:0.45,Ba:7 ,cg:2.30,tw:8},
+  lr40sv:{d:5.70,V:330,mass:2.59,Lt:1.78,Ln:0.63,Lb:0.25,Ba:15,cg:0.85,tw:16},
+  lr40hv:{d:5.70,V:384,mass:2.59,Lt:1.78,Ln:0.63,Lb:0.25,Ba:15,cg:0.85,tw:16},
+  lr32hy:{d:5.70,V:500,mass:2.07,Lt:1.55,Ln:0.60,Lb:0.25,Ba:15,cg:0.74,tw:16},
+  wmr40 :{d:5.70,V:571,mass:2.59,Lt:1.92,Ln:0.80,Lb:0.00,Ba:0 ,cg:0.95,tw:16},
+  m193  :{d:5.69,V:990,mass:3.56,Lt:3.44,Ln:2.05,Lb:0.00,Ba:0 ,cg:1.95,tw:12},
+  m80   :{d:7.82,V:850,mass:9.53,Lt:3.90,Ln:2.50,Lb:0.60,Ba:9 ,cg:2.20,tw:10}
+};
+function applyCartridge(key){
+  const c=CART[key]; if(!c) return;
+  const T=parseFloat(document.getElementById('cT').value);
+  const M=c.V/Math.sqrt(GAM*RGAS*T);
+  const set=(id,v)=>{
+    const e=document.getElementById(id), lo=parseFloat(e.min), hi=parseFloat(e.max);
+    e.value=(isFinite(lo)&&isFinite(hi))?Math.max(lo,Math.min(hi,v)):v;
+  };
+  set('cM',M); set('cD',c.d); set('cLt',c.Lt); set('cLn',c.Ln);
+  set('cLb',c.Lb); set('cBa',c.Ba); set('cMass',c.mass); set('cCg',c.cg); set('cTw',c.tw);
+  S.cart=key; S.cartV=c.V; S.cartM=M;
+}
+
+const fmt={
+  cM:v=>v.toFixed(2), cRho:v=>v.toFixed(3)+' kg/m³', cT:v=>v.toFixed(0)+' K',
+  cD:v=>v.toFixed(2)+' mm', cLt:v=>v.toFixed(2)+' cal', cLn:v=>v.toFixed(2)+' cal',
+  cLb:v=>v.toFixed(2)+' cal', cBa:v=>v.toFixed(1)+'°', cMass:v=>v.toFixed(2)+' g  ('+(v*15.432).toFixed(0)+' gr)',
+  cCg:v=>v.toFixed(2)+' cal', cTw:v=>'1 : '+v.toFixed(2)+' in',
+  cSep:v=>v.toFixed(2)+' cal', cLead:v=>(v>0?'+':'')+v.toFixed(2)+' cal',
+  cWake:v=>v.toFixed(2)+' cal', cBlend:v=>v.toFixed(2), cGain:v=>'×'+v.toFixed(2),
+  cRange:v=>v.toFixed(0)+' m'
+};
+function syncLabels(){
+  for(const id in fmt){
+    const el=document.getElementById(id), lab=document.getElementById('v'+id.slice(1));
+    if(el&&lab) lab.textContent=fmt[id](parseFloat(el.value));
+  }
+}
+
+let raf=null, settle=null;
+function refresh(quick){
+  S.quick=!!quick;
+  if(settle) clearTimeout(settle);
+  if(quick) settle=setTimeout(()=>refresh(false),220);
+  if(raf) cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(()=>{
+    syncLabels(); readState();
+    /* the loaded bullet must be resolved before fleetAt, since the lead slider
+       now offsets whichever bullet is selected */
+    const names=layout(S.sep).map(f=>f.n);
+    if(!names.includes(S.sel)) S.sel=names[names.length-1];
+    const sel=document.getElementById('cSel');
+    if(sel.options.length!==names.length||![...sel.options].every((o,i)=>o.value===names[i])){
+      sel.innerHTML=names.map(n=>`<option value="${n}">Bullet ${n}</option>`).join('');
+    }
+    sel.value=S.sel;
+
+    const fleet=fleetAt(S.sep,S.lead);
+    const mx=solveMatrix(fleet,!S.quick);
+    const res=mx.net;
+    const i=idxOfSel(fleet);
+    /* one combined call for the selected bullet gives the surface-pressure
+       distribution and the near/far flank split that the matrix cannot */
+    const selF=forcesOn(fleet[i],fleet.filter((_,j)=>j!==i),S.b,S.fld,S.q,S.d,
+                        S.quick?110:240, S.quick?16:30);
+    res[i].xs=selF.xs; res[i].near=selF.near; res[i].far=selF.far;
+
+    const tr=(S.quick&&S.lastTr)?S.lastTr:runTrajectory();
+    S.lastTr=tr;
+
+    drawPlate(fleet,res);
+    drawXsec(fleet,res,tr);
+    drawMatrix(fleet,mx);
+    readouts(res,fleet,tr);
+    fleetTable(res,fleet);
+    drawCp(res,fleet); drawTraj(tr); drawImpact(tr);
+    if(!S.quick){ drawLeadSweep(); drawSepSweep(); }
+    raf=null;
+  });
+}
+
+cacheColors();
+S.view='cp'; S.sel='B'; S.lagOv={};
+applyCartridge('lr40hv');
+document.getElementById('cPre').addEventListener('change',e=>{
+  if(e.target.value!=='custom') applyCartridge(e.target.value);
+  refresh(false);
+});
+document.querySelectorAll('aside input,aside select:not(#cPre)').forEach(el=>{
+  const PROJ=['cM','cD','cLt','cLn','cLb','cBa','cMass','cCg','cTw'];
+  el.addEventListener('input',()=>{
+    if(el.id==='cSel') S.sel=el.value;
+    if(PROJ.includes(el.id)) document.getElementById('cPre').value='custom';
+    refresh(el.type==='range');
+  });
+  el.addEventListener('change',()=>{ if(el.id==='cSel') S.sel=el.value; refresh(false); });
+});
+document.getElementById('segView').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  S.view=b.dataset.v;
+  [...e.currentTarget.children].forEach(c=>c.setAttribute('aria-pressed',c===b));
+  refresh();
+});
+document.getElementById('cPat').addEventListener('change',()=>{S.lagOv={};});
+notes();
+refresh();
+window.addEventListener('resize',()=>refresh());
+</script>
+</body>
+</html>
